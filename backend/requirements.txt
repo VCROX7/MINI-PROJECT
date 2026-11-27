@@ -1,0 +1,21 @@
+# Core framework
+fastapi>=0.115.0
+uvicorn>=0.30.0
+pydantic>=2.8.0
+pydantic-settings>=2.4.0
+
+# Database & ORM
+sqlalchemy>=2.0.30
+
+# File Uploads
+python-multipart>=0.0.9
+
+# Environment & Utilities
+python-dotenv>=1.0.1
+
+# Testing
+pytest>=8.0.0
+httpx>=0.27.0
+
+# AI Provider Integrations
+groq>=1.7.0

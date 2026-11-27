@@ -1,0 +1,102 @@
+version: "3.8"
+
+services:
+  # ==============================================================================
+  # SentinelIQ Backend - FastAPI Cyber Threat Copilot Service
+  # ==============================================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sentineliq-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - LOG_LEVEL=INFO
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/data/sentinel.db}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - GROQ_MODEL=${GROQ_MODEL:-qwen/qwen3.8-27b}
+      - GROQ_MAX_TOKENS=${GROQ_MAX_TOKENS:-800}
+      - GROQ_TEMPERATURE=${GROQ_TEMPERATURE:-0.2}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      - MAX_CONTENT_LENGTH=10485760
+      - ENABLE_DEMO_SEED=false
+      - RATE_LIMIT_DEFAULT=100/minute
+      - RATE_LIMIT_COPILOT=20/minute
+      - RATE_LIMIT_INVESTIGATIONS=30/minute
+    volumes:
+      - backend_data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - sentinel-net
+
+  # ==============================================================================
+  # SentinelIQ Frontend - Next.js Operations Portal
+  # ==============================================================================
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+    container_name: sentineliq-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - sentinel-net
+
+  # ==============================================================================
+  # Standalone PostgreSQL (Optional Local / Air-Gapped Fallback)
+  # Run with: docker compose --profile with-db up
+  # ==============================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: sentineliq-postgres
+    restart: unless-stopped
+    profiles:
+      - with-db
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-sentinel_secure_pass_2026}
+      - POSTGRES_DB=${POSTGRES_DB:-sentinel}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sentinel-net
+
+networks:
+  sentinel-net:
+    driver: bridge
+
+volumes:
+  backend_data:
+    driver: local
+  pg_data:
+    driver: local

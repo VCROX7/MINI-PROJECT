@@ -1,0 +1,58 @@
+# ==============================================================================
+# SentinelIQ - Render Infrastructure as Code Blueprint
+# https://render.com/docs/blueprint-spec
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # FastAPI Backend Service
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: sentineliq-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 2
+    healthCheckPath: /api/v1/health
+    plan: standard
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        sync: false # Set to Supabase PostgreSQL connection string in Render Dashboard
+      - key: GROQ_API_KEY
+        sync: false # Set securely in Render Dashboard
+      - key: GROQ_MODEL
+        value: qwen/qwen3.8-27b
+      - key: GROQ_MAX_TOKENS
+        value: "800"
+      - key: GROQ_TEMPERATURE
+        value: "0.2"
+      - key: CORS_ORIGINS
+        value: https://sentineliq.onrender.com,https://sentineliq.vercel.app
+      - key: MAX_CONTENT_LENGTH
+        value: "10485760"
+      - key: ENABLE_DEMO_SEED
+        value: "false"
+
+  # ----------------------------------------------------------------------------
+  # Next.js Frontend Service
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: sentineliq-frontend
+    runtime: node
+    rootDir: .
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    plan: standard
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          type: web
+          name: sentineliq-backend
+          property: host
+          transformation: https://{host}/api/v1

@@ -1,0 +1,36 @@
+# Node / Next.js
+node_modules/
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+
+# Environment Variables & Secrets
+.env
+.env*.local
+*.env
+
+# Python / Backend
+backend/venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+backend/__pycache__/
+backend/*.pyc
+backend/*.db
+backend/*.sqlite3
+backend/sandbox_storage/
+backend/.pytest_cache/
+backend/.coverage
+backend/htmlcov/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
